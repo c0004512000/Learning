@@ -62,14 +62,14 @@
 
 | GitHub 圖資（Dark Mode SVG，目錄 `Docker/assets/diagrams/`） | Section | 插入時機 |
 |---|---|---|
-| [`01_program_vs_process_dark.svg`](assets/diagrams/01_program_vs_process_dark.svg) | 1.1 | 說明一份 Program 可產生多個 Process |
-| [`02_shared_vm_vs_many_vms_dark.svg`](assets/diagrams/02_shared_vm_vs_many_vms_dark.svg) | 1.3 | 比較共用一台 VM／一服務一台 VM 的維運取捨 |
-| [`02b_container_execution_environment_dark.png`](assets/diagrams/02b_container_execution_environment_dark.png) | **2.1 結尾** | 使用者核准之 Dark Mode PNG（Runtime 標籤版）；Configuration／Dependencies／Code／Runtime 各一條箭頭匯入 Container 開口紙箱 |
-| [`03_vm_vs_container_architecture_dark.svg`](assets/diagrams/03_vm_vs_container_architecture_dark.svg) | 2.3 | 定義 Container 之後，對照 Guest Kernel 與共享 Host Kernel |
-| [`04_dockerfile_image_container_flow_dark.svg`](assets/diagrams/04_dockerfile_image_container_flow_dark.svg) | 3.4 | Dockerfile → one Image → Container A／B／C；各有獨立 Main Process，不代表容器僅能有單一 Process |
-| [`05_build_once_run_many_deploy_many_dark.svg`](assets/diagrams/05_build_once_run_many_deploy_many_dark.svg) | 4.3 | 兩個 Container 的示範結束後，呼應收尾概念 |
+| [`01_program_vs_process_dark.svg`](../assets/diagrams/01_program_vs_process_dark.svg) | 1.1 | 說明一份 Program 可產生多個 Process |
+| [`02_shared_vm_vs_many_vms_dark.svg`](../assets/diagrams/02_shared_vm_vs_many_vms_dark.svg) | 1.3 | 比較共用一台 VM／一服務一台 VM 的維運取捨 |
+| [`02b_container_execution_environment_dark.png`](../assets/diagrams/02b_container_execution_environment_dark.png) | **2.1 結尾** | 使用者核准之 Dark Mode PNG（Runtime 標籤版）；Configuration／Dependencies／Code／Runtime 各一條箭頭匯入 Container 開口紙箱 |
+| [`03_vm_vs_container_architecture_dark.svg`](../assets/diagrams/03_vm_vs_container_architecture_dark.svg) | 2.3 | 定義 Container 之後，對照 Guest Kernel 與共享 Host Kernel |
+| [`04_dockerfile_image_container_flow_dark.svg`](../assets/diagrams/04_dockerfile_image_container_flow_dark.svg) | 3.4 | Dockerfile → one Image → Container A／B／C；各有獨立 Main Process，不代表容器僅能有單一 Process |
+| [`05_build_once_run_many_deploy_many_dark.svg`](../assets/diagrams/05_build_once_run_many_deploy_many_dark.svg) | 4.3 | 兩個 Container 的示範結束後，呼應收尾概念 |
 
-- **Teaching Script 圖片標記規格**：在正文的對應段落插入 `<!-- 圖 XX｜Section X.X｜Dark Mode｜插入時機：... -->` 註解，緊接著使用 `![替代文字](assets/diagrams/檔名.svg)`，讓 GitHub 閱讀模式可直接看圖、原始碼仍可辨識教學插入點。註解不是講者要唸出的口語內容。
+- **Teaching Script 圖片標記規格**：在正文的對應段落插入 `<!-- 圖 XX｜Section X.X｜Dark Mode｜插入時機：... -->` 註解，緊接著使用 `![替代文字](../assets/diagrams/檔名.svg)`，讓 GitHub 閱讀模式可直接看圖、原始碼仍可辨識教學插入點。註解不是講者要唸出的口語內容。
 - **視覺要求**：維持既有的藍、綠、紫、黃意義與配色，改用深色底／高對比，支援投影與桌面閱讀；**圖面只用英文技術標籤，不得出現中文或講者旁白**。不得包含「聽者容易卡住」「此圖放在哪裡」「一句話版本」等非技術內容；檢查文字大小、線路箭頭及 VM／Container／Image 的技術正確性。
 - **資產狀態（2026-11-25 已上傳）**：六張 Dark Mode 圖（五張 SVG、一張 PNG） 已存在 GitHub `main` 的 `Docker/assets/diagrams/`，且 `Docker/TEACHING_SCRIPT.md` 在 1.1／1.3／2.1／2.3／3.4／4.3 的講稿正文直接嵌入圖片。若要放進不同目錄的正式 HTML，須調整相對 URL 並實測渲染；不代表 HTML 已完成。
 - **語意驗收**：每一個 Chapter 都應有獨立學習目的；每一個 Section 的 Title 必須與實際內容相符。按「問題 → 回答 → 下一個必要問題」編排，而非平均切分字數；不硬加「現在進入第二章」「下一堂會談」等口頭預告。

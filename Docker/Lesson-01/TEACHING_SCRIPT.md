@@ -54,7 +54,7 @@
 
 <!-- 圖 01｜Section 1.1｜Dark Mode｜插入時機：介紹 Program 與 Process 的差異後，進入部署情境之前 -->
 
-![Dark Mode 圖解：一份 Program 可啟動多個 Process](assets/diagrams/01_program_vs_process_dark.svg)
+![Dark Mode 圖解：一份 Program 可啟動多個 Process](../assets/diagrams/01_program_vs_process_dark.svg)
 
 
 #### 1.2 Application Execution Environment
@@ -90,7 +90,7 @@
 
 <!-- 圖 02｜Section 1.3｜Dark Mode｜插入時機：講完兩種部署方案的成本與隔離取捨後，提出 Guest OS 必要性問題之前 -->
 
-![Dark Mode 比較圖：多服務共用一台 VM 與每個服務一台 VM 的取捨](assets/diagrams/02_shared_vm_vs_many_vms_dark.svg)
+![Dark Mode 比較圖：多服務共用一台 VM 與每個服務一台 VM 的取捨](../assets/diagrams/02_shared_vm_vs_many_vms_dark.svg)
 
 這兩種選擇，其實都圍繞著同一個需求：我們希望不同服務能各自運作，盡量不要因為其他服務調整環境而受到影響。
 
@@ -117,7 +117,7 @@
 
 <!-- 圖 02B｜Section 2.1｜Dark Mode PNG｜插入時機：完成 Isolation 定義後；使用對話中核准的原圖 PNG，四條箭頭匯入標示 Container 的紙箱 -->
 
-![Container open box diagram: Configuration, Dependencies, Code, Runtime](assets/diagrams/02b_container_execution_environment_dark.png)
+![Container open box diagram: Configuration, Dependencies, Code, Runtime](../assets/diagrams/02b_container_execution_environment_dark.png)
 
 
 #### 2.2 What Is a Container?
@@ -161,7 +161,7 @@ Container 則不同。在同一台 Linux 主機上，即使兩個 Container 能�
 
 <!-- 圖 03｜Section 2.3｜Dark Mode｜插入時機：VM 與 Container 的 Kernel 差異說明完畢後 -->
 
-![Dark Mode 架構圖：VM 各自具有 Guest OS 和 Kernel，Container 共用 Host Linux Kernel](assets/diagrams/03_vm_vs_container_architecture_dark.svg)
+![Dark Mode 架構圖：VM 各自具有 Guest OS 和 Kernel，Container 共用 Host Linux Kernel](../assets/diagrams/03_vm_vs_container_architecture_dark.svg)
 
 也因為不必為每個 Container 額外啟動 Guest OS，Container 通常更輕量，啟動也通常比較快。不過，兩者的隔離邊界不同；VM 通常能提供更強的隔離，但實際安全性仍取決於設定與使用情境。
 
@@ -287,7 +287,7 @@ CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
 
 <!-- 圖 04｜Section 3.4｜Dark Mode｜插入時機：完成 Dockerfile、Image、Container 的介紹後，說明同一份 Image 可建立多個 Container，各有獨立的 Main Process，再進入 CLI 示範 -->
 
-![Dockerfile builds one image that can start multiple containers, each with a separate main process](assets/diagrams/04_dockerfile_image_container_flow_dark.svg)
+![Dockerfile builds one image that can start multiple containers, each with a separate main process](../assets/diagrams/04_dockerfile_image_container_flow_dark.svg)
 
 從「描述環境」到「建構成果」，再到「實際執行」，整個過程現在已經串起來了。我們直接用 Terminal 驗證一次。
 
@@ -431,7 +431,7 @@ Image 還包含建構好的檔案系統內容與執行設定；Container 也有�
 
 <!-- 圖 05｜Section 4.3｜Dark Mode｜插入時機：講完同一份 Image 的多 Container 與多環境交付用途後、補充環境差異限制之前 -->
 
-![Dark Mode 總結圖：同一份 Image 可建立多個 Container 並交付到不同部署環境](assets/diagrams/05_build_once_run_many_deploy_many_dark.svg)
+![Dark Mode 總結圖：同一份 Image 可建立多個 Container 並交付到不同部署環境](../assets/diagrams/05_build_once_run_many_deploy_many_dark.svg)
 
 當然，使用同一份 Image，不代表不同環境的所有執行條件都完全相同。環境變數、外部服務，以及 Host 的系統條件，都還可能造成差異。Image 能讓建構成果重複使用，但不會自動讓所有部署條件變得一致。
 
