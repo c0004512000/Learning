@@ -23,4 +23,4 @@
 - 4.2 Running Multiple Containers
 - 4.3 Putting It All Together
 
-[口語講稿](TEACHING_SCRIPT.md) · [歷史調整紀錄](LESSON_ADJUSTMENTS.md)
+[口語講稿](TEACHING_SCRIPT.md)

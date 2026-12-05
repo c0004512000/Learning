@@ -2,42 +2,44 @@
 
 ## Primary official sources
 
-### Session 01 — What Is a Container & Docker?
+依技術主題整理，以下順序不代表課程堂次。
+
+### What Is a Container & Docker?
 - [Docker Learn: What is a container?](https://docs.docker.com/learn/content/what-is-a-container/) — Container、Image、隔離 Process、Linux VM 邊界。
 - [Docker Engine](https://docs.docker.com/engine/) — Docker Client／Daemon／Image／Container。
 - [Docker Learn: Run your first container](https://docs.docker.com/learn/content/run-your-first-container/) — docker run、docker exec、同一 Image 建立多個 Container。
 - [Docker container run CLI reference](https://docs.docker.com/reference/cli/docker/container/run/) — docker run 的參數與 Port Mapping。
 
-### Session 02 — Why Containerization?
+### Image delivery & containerization
 - [Docker Learn: What is a container?](https://docs.docker.com/learn/content/what-is-a-container/) — Runtime / Dependencies 差異與 Container 的封裝價值。
 - [Docker: Share your image](https://docs.docker.com/learn/content/share-your-image-on-docker-hub/) — Registry、Push/Pull、Tag 的可變性。
 - [Docker: Pull image by digest](https://docs.docker.com/reference/cli/docker/image/pull/) — Digest 能釘選特定 Image 內容。
 - [Docker: Building best practices](https://docs.docker.com/build/building/best-practices/) — Base Image、Tag 與供應鏈考量。
-- [Session 02 source evidence](sources/evidence/2026-11-22-session-02.md) — 本堂經核對的原理、來源與適用邊界。
+- [Historical image delivery source evidence](sources/evidence/2026-11-22-session-02.md) — 歷史技術來源與適用邊界，非現行課綱。
 
-### Session 03 — How Containers Work
+### How Containers Work
 - [Linux namespaces(7)](https://man7.org/linux/man-pages/man7/namespaces.7.html) — PID、Mount、Network Namespace。
 - [Linux Kernel cgroup v2](https://docs.kernel.org/admin-guide/cgroup-v2.html) — CPU、Memory 等資源管理。
 - [Docker Desktop on Windows](https://docs.docker.com/desktop/setup/install/windows-install/) — Windows Docker Desktop 的 Linux VM 邊界。
 
-### Session 04 — Dockerfile & Image Layers
+### Dockerfile & Image Layers
 - [Dockerfile reference](https://docs.docker.com/reference/dockerfile/) — FROM、RUN、COPY、ADD、ENV 等指令。
 - [Docker Learn: Image layers and build cache](https://docs.docker.com/learn/content/how-image-layers-and-the-build-cache-work/) — Image 層與 Writable Layer。
 
-### Session 05 — Docker Build Cache & Best Practices
+### Docker Build Cache & Best Practices
 - [Docker Build Cache](https://docs.docker.com/build/cache/invalidation/) — Cache 失效條件。
 - [Dockerfile reference](https://docs.docker.com/reference/dockerfile/) — CMD、ENTRYPOINT、ADD、COPY、Multi-stage。
 
-### Session 06 — Container Lifecycle & Storage
+### Container Lifecycle & Storage
 - [Docker Running Containers](https://docs.docker.com/engine/containers/run/) — Runtime 與主要 Process。
 - [Docker Storage](https://docs.docker.com/engine/storage/) — Volume、Bind Mount、Writable Layer。
 
-### Session 07 — Docker Networking
+### Docker Networking
 - [Docker Networking overview](https://docs.docker.com/engine/network/) — Network Driver、Container 連線。
 - [Docker Bridge network](https://docs.docker.com/engine/network/drivers/bridge/) — User-defined Bridge、DNS 與不同 Network 的隔離。
 - [Docker Port publishing](https://docs.docker.com/engine/network/port-publishing/) — -p、Loopback 與外部開放。
 
-### Session 08 — From Docker to Kubernetes
+### From Docker to Kubernetes
 - [Docker Engine](https://docs.docker.com/engine/) — Docker CLI、dockerd。
 - [Kubernetes CRI](https://kubernetes.io/docs/concepts/containers/cri/) — kubelet、CRI。
 - [Kubernetes Container Runtimes](https://kubernetes.io/docs/setup/production-environment/container-runtimes/) — Container Runtime 與 Kubernetes。
