@@ -1,7 +1,7 @@
 # Docker Lesson 02 — Teaching Script Review
 
 原稿：TEACHING_SCRIPT.md（保留不動）
-審查進度：第一章 1.1–1.4 已定稿；下一節 2.1 Build Starting Point。
+審查進度：第一章 1.1–1.4 與 2.1 已定稿；下一節 2.2 Preparing the Application Environment。
 每次確認小節後，保存完整修訂口語稿；未審查部分仍以原稿為基準。以下依本次對話確認的版本整理。
 
 ## 1.1 Image Composition
@@ -85,3 +85,32 @@ Docker 會透過新的 Layer 來記錄這些變更，而不是回頭修改原本
 這就是我們下一章要探討的內容。
 
 <!-- 後續課程備註：第三堂再透過實際 Image Manifest、Configuration JSON 與 Layer 封存檔介紹 OCI Image Specification、Digest 與 Registry；第一章維持已確認的講解深度。 -->
+
+
+## 2.1 Build Starting Point
+
+剛才我們有提到，既然已經建立好的 Layer 可以被重複使用，那麼今天我們要建構自己的 Python Image，是不是就不需要每次都從頭準備 Python 的執行環境呢？
+
+答案是可以的。
+
+我們可以透過 Dockerfile 裡面的 FROM 指令，指定一份既有的 Image，作為我們的建構起點。
+
+而這份既有的 Image，我們就稱為 Base Image。
+
+舉例來說，我們可以在 Dockerfile 裡面寫上 `FROM python:3.13-slim-trixie`，使用官方提供的 Python Image。
+
+這樣一來，我們就可以直接沿用這份 Image 已經準備好的 Layers 以及相關設定，而不需要自己重新安裝 Python。
+
+事實上，官方提供的這份 Python Image，本身也是以 Debian Image 作為建構起點，再進一步準備 Python 的執行環境。
+
+那如果我們今天不想使用任何既有的 Image，可不可以從零開始建構呢？
+
+也是可以的。
+
+我們可以透過 `FROM scratch`，指定一個完全空白的建構起點。
+
+不過，這個空白的環境裡面甚至連 Shell 都沒有，所以我們也無法直接執行一般的安裝指令，而必須自行提供應用程式執行所需要的檔案。
+
+因此，FROM 指令的用途，就是指定我們要從什麼樣的環境開始建構自己的 Image。
+
+那有了這個建構起點之後，接下來我們就來看看，如何透過 Dockerfile 裡面的其他指令，進一步準備自己的應用程式執行環境。
