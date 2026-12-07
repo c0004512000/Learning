@@ -1,6 +1,6 @@
 # Lesson 02 — Docker Image & Build
 
-> **講稿狀態（非口語內容）：**完整口語稿初稿，供試講及使用者審閱，尚未定稿。對象為已參加 Lesson 01、具一般軟體開發經驗的工程師。以 Linux Container、一般 Docker/BuildKit 建構行為為範圍。標記為「講者備註」的內容不需念出；所有實驗輸出均為預期觀察，尚未實機驗證。
+> **講稿狀態（非口語內容）：**精簡版口語稿，維持完整教學範圍，供試講及使用者審閱，尚未定稿。對象為已參加 Lesson 01、具一般軟體開發經驗的工程師。以 Linux Container、一般 Docker/BuildKit 建構行為為範圍。標記為「講者備註」的內容不需念出；所有實驗輸出均為預期觀察，尚未實機驗證。
 >
 > **教學目標：**能從 Image 的組成推導 Dockerfile 指令對建構成果的影響，理解常用指令及其差異，能判斷 Build Cache 的重用條件，並運用 Multi-stage Build 設計 C# 與前端的 Dockerfile。
 
@@ -10,39 +10,17 @@
 
 ### 1.1 Image Composition
 
-上一次我們實際透過 Dockerfile 建構了一份 Image，然後用同一份 Image 建立兩個 Container。
+上次我們用同一份 Image 建立兩個 Container。這次來看看這份唯讀執行環境樣板裡的內容如何組織。
 
-當時我們提到，Docker Image 可以簡單理解成一份唯讀、可以重複使用的執行環境樣板，包含應用程式需要的各種依賴與預設啟動指令等設定。
-
-這次我們要深入一點，看看這份 Image 裡面的東西到底是怎麼被組織起來的。
-
-以我們上次的 Python API 為例，Python 的執行檔、FastAPI、Uvicorn，以及我們自己的 app.py，這些都是檔案，最後都會出現在 Container 可以使用的檔案系統裡。
-
-但我們在 Dockerfile 裡面也設定了工作目錄，以及 Container 啟動時預設要執行什麼指令。這些資訊不必透過在檔案系統裡額外建立一份檔案來表示，Docker 可以將它們記錄在 Image 的設定資料當中。
-
-所以，先把 Image 裡面跟我們這堂課有關的內容分成兩個部分來看：一個是檔案系統內容，也就是 Filesystem；另一個是 Image 的設定資訊，也就是 Image Configuration。
-
-今天我們會先從檔案系統內容的組織方式開始。
+以 Python API 為例，Python 執行檔、FastAPI、Uvicorn 和 app.py 都是檔案，屬於 Filesystem；工作目錄、預設啟動指令等則記錄在 Image Configuration。先從檔案系統的組織方式開始。
 
 ### 1.2 Understanding Image Layers
 
-假設現在有一個空的檔案系統。我們先不管 Dockerfile 怎麼寫，也不管這些檔案是從哪裡來的，只觀察檔案系統本身的變化。
+假設從空檔案系統開始，先加入 A、B，再加入 C，接著修改 B，最後刪除 A。每次都可以只記錄這一步的變動，不必重新儲存整份檔案系統。
 
-我先放進兩個檔案，A 跟 B。現在的檔案系統裡面就有 A 跟 B。
+Docker Image 就是以這種方式組織檔案系統。每個 Layer 記錄相對於前面所有 Layer 疊加後的狀態，新增、修改或刪除了哪些內容，這些差異稱為 Diff。
 
-接著我加入 C。現在完整的檔案系統裡有 A、B 跟 C，但相比上一次的狀態，其實只有一件事情發生，就是新增了 C。
-
-接下來我把 B 的內容修改成另一個版本。這一次的變化不是把 A、B、C 全部重新存一次，而是記錄 B 已經變成了新的內容。
-
-最後我把 A 刪掉。這一次只需要記錄 A 已經被刪除，最後呈現出來的檔案系統就剩下新的 B 跟 C。
-
-Docker Image 的檔案系統就是使用這樣的分層方式來組織。每一層記錄相對於前面所有層疊加之後的檔案系統狀態，新增、修改或刪除了哪些內容。這一層就叫做 Layer，而這些差異也可以稱為 Diff。
-
-注意，Diff 不是拿目前這層的檔案清單跟前一層的檔案清單直接做比較，而是拿現在的檔案系統狀態跟前面所有 Layer 疊加後的狀態做比較。舉例來說，假設 A 是第一層加入的，第四層一樣可以記錄 A 被刪除，不需要 A 剛好是在第三層出現。
-
-而且這裡所說的差異也不是指只儲存一個文字檔被修改的那幾個字元。對被修改的普通檔案而言，新的 Layer 可以包含修改後的整份檔案內容；對被刪除的檔案而言，則可以記錄刪除的資訊。
-
-當我們按照順序將這些 Layer 疊加起來，就能得到完整的檔案系統。對最後執行的應用程式而言，它看到的是疊加之後的結果，而不是必須自己一層一層去找檔案。
+注意，第四層可以刪除第一層的 A，不是只跟第三層比較。修改 B 也不是只保存變動的幾個字元，而可以保存修改後的整份檔案；刪除則記錄刪除資訊。依序疊加所有 Layer，就得到應用程式看到的完整檔案系統。
 
 <!-- REQUIRED VISUAL — Layer Diff & Filesystem Stacking：正式教材必須放入圖片，不交由素材選擇機制自行決定。圖面並排呈現每層實際記錄的差異與累積檔案系統狀態。以空狀態為起點，顯示下表四步；使用 A、B v1、B v2、C 與 deletion marker，箭頭明確區分 Diff 和累積狀態。不要把每個 Layer 畫成完整的檔案系統，也不要暗示修改檔案只儲存文字差異。 -->
 
@@ -56,37 +34,19 @@ Docker Image 的檔案系統就是使用這樣的分層方式來組織。每一�
 
 ### 1.3 Layer Immutability
 
-接下來有一個很重要的特性，就是 Layer 一旦建立，它的內容就不會再被修改，也就是 Immutability，不可變性。
+Layer 建立後不再修改，這就是 Immutability。剛才修改 B、刪除 A，都由後面的 Layer 記錄，不會回頭改第一層。
 
-回到剛才的例子。第三層將 B 修改成新的版本，並不是回頭把第一層的 B 改掉；第四層刪除 A，也不是回頭把第一層的 A 拿掉。這些變動都記錄在後面新建立的 Layer。
+假設第一層放入 100 MB 的檔案，第二層將它刪除。最後雖然看不到這個檔案，但第一層仍保存原始資料，因此刪除不代表 Image 就能縮小 100 MB，實際大小也受壓縮影響。
 
-這件事情會產生一個在撰寫 Dockerfile 時很常遇到的問題。
-
-假設我們在某一層放進一個 100 MB 的檔案，到了下一層又把它刪掉。最後呈現的檔案系統確實已經找不到這個檔案，但存放原始檔案的 Layer 仍然存在，原本的資料仍然是 Image 的一部分。
-
-所以不能只看最後的檔案系統裡剩下什麼，就判斷 Image 實際需要多少儲存空間。後面刪除的操作並不會讓先前 Layer 裡的那 100 MB 資料消失。實際 Image 大小還會受壓縮等因素影響，這裡我們只需要理解資料仍然被保留。
-
-那這時候可能有人會有另外一個問題：如果 Image 是唯讀的，那我實際進到 Container 裡面，為什麼還可以建立檔案、修改檔案，甚至安裝套件？
-
-這是因為 Docker 在建立一般可寫的 Container 時，會在 Image 的唯讀檔案系統之上，提供一個屬於這個 Container 自己的可寫入層，也就是 Writable Layer。
-
-當我們修改 Container 自身的根檔案系統時，這些變動會保存在 Container 的可寫入層，而不是回頭修改原本 Image 的 Layer。因此用同一份 Image 建立兩個 Container，其中一個 Container 改了自己的檔案，另一個並不會跟著改變。
-
-這裡指的是各自根檔案系統的變動，不包含另外掛載並共用的外部儲存空間。掛載的概念在後面會簡單提到。
-
-也就是說，Image 可以保持唯讀，而 Container 仍然可以有自己的檔案系統變動，兩件事情並不衝突。
+那為什麼唯讀的 Image 建立 Container 後還能修改檔案？Docker 會在一般 Container 的唯讀 Layers 上提供獨立的 Writable Layer，根檔案系統的變更保存在這裡，不影響 Image 或其他 Container 的根檔案系統。這不包含另外共用的掛載空間。
 
 <!-- 建議圖片：兩個 Container 各自擁有 Writable Layer，但引用同一組 Image 的唯讀 Layers。只標示根檔案系統，不深入儲存驅動。 -->
 
 ### 1.4 Layer Sharing
 
-也正因為已經建立的 Layer 內容不會再被修改，不同 Image 就有機會引用相同的 Layer，而不需要各自儲存一份完全相同的資料。
+因為 Layer 不可變，不同 Image 可以引用相同的 Layer，不必重複儲存。例如兩個 Python API 共用同一組 Python 環境 Layers，再各自加入套件與程式碼，這就是 Layer Sharing。
 
-假設我們公司今天有兩個不同的 Python API。這兩個應用程式都使用同樣的 Python 執行環境，但是安裝的套件跟自己的程式碼不一樣。
-
-如果底下的 Python 環境確實來自相同的既有 Layers，Docker 就能讓這兩個 Image 共用這些 Layers，然後各自在上面增加自己需要的檔案。這就是 Layer Sharing。
-
-這裡要注意，兩個 Image 都裝了 Python 3.13，不代表它們一定共用相同的 Layer。如果兩邊是各自獨立準備的環境，檔案或建構結果仍可能不同。我們說的共用，是實際引用了相同的 Layer，而不只是看起來裝了同樣的東西。
+兩個 Image 都安裝 Python 3.13 不代表一定共用 Layer，必須實際引用相同的 Layer。
 
 <!-- 建議圖片：Image A、Image B 引用同一組 System/Python Layers，各自有額外的 Application Layers 與獨立的 Image Configuration。 -->
 
@@ -172,53 +132,70 @@ WORKDIR /app
 
 另外，如果指定的目錄不存在，Docker 也會建立它。所以指定工作目錄本身是設定資訊，但建立目錄則是檔案系統的變動。這就是一個指令可能同時影響兩個部分的例子。
 
-#### 講解段落：COPY、Build Context 與 ADD
+#### 講解段落：Build Context、COPY 與 ADD
 
-接下來我們要把自己的程式碼放進 Image。
+現在要將專案檔案放進 Image。Dockerfile 定義建構指令，Build Context 則是建構時提供給負責建構的元件（Builder）使用的檔案來源範圍。兩者可以獨立指定。
 
-假設今天的專案目錄裡面有這三個檔案，Dockerfile、app.py 跟 requirements.txt。
+情境一：在 my-project/ 執行建構。
 
 ```text
-my-app/
+my-project/
 ├── Dockerfile
 ├── app.py
 └── requirements.txt
 ```
 
-我們現在是要在 Image 裡面放入 app.py，但這個檔案原本是在我們的開發電腦或建構機器上。Docker 到底可以從哪裡取得這些檔案？
-
-上一次分享的時候，我們執行過這樣的指令。
-
 ```bash
 docker build -t my-app .
 ```
 
-最後這個點，代表目前所在的目錄。我們是在指定 Docker 建構 Image 時，可以使用這個目錄所提供的檔案作為來源。
-
-而這一組提供給建構過程使用的檔案與目錄，就叫做 Build Context。
-
-Build Context 不一定是 Dockerfile 所在的目錄，而是我們在建構時指定的來源。例如即使 Dockerfile 放在子目錄，只要建構指令指定的 Context 還是整個專案，預設的本機檔案來源就還是從整個專案的 Context 來看，而不是從 Dockerfile 所在目錄來看。
-
-這時候我們就能理解 COPY。
+最後的點指定目前目錄為 Build Context，預設使用 Context 根目錄的 Dockerfile。
 
 ```dockerfile
-COPY app.py /app/app.py
+COPY app.py /app/
 ```
 
-前面這個 app.py 是 Build Context 裡面的來源檔案；後面則是 Image 檔案系統裡的目的地。
+COPY 前面是 Context 中的來源，後面是 Image 檔案系統的目的地。
 
-如果我改成下面這種寫法：
+情境二：將 Dockerfile 移至子目錄，仍在 my-project/ 執行。
+
+```text
+my-project/
+├── docker/
+│   └── Dockerfile
+├── app.py
+└── requirements.txt
+```
+
+```bash
+docker build -t my-app -f docker/Dockerfile .
+```
+
+-f 指定 Dockerfile，最後的點仍指定整個專案為 Context。因此 COPY app.py /app/ 一樣成功，來源不是相對於 Dockerfile 的位置。
+
+情境三：同樣在 my-project/ 執行，但縮小 Context。
+
+```bash
+docker build -t my-app -f docker/Dockerfile ./docker
+```
+
+```text
+my-project/
+├── docker/           ← Build Context
+│   └── Dockerfile
+├── app.py            ← 不在 Context 內
+└── requirements.txt  ← 不在 Context 內
+```
+
+這時相同 COPY 就會失敗，因為 app.py 不在 Context 內。一般 COPY、ADD 的本地來源以 Context 根目錄為基準。
 
 ```dockerfile
 WORKDIR /app
 COPY requirements.txt .
+COPY . .
 ```
 
-這裡第二行最後的點指的是建構環境裡目前的工作目錄，也就是 /app。它跟剛才 docker build 最後的那個點不是同一個意思。剛才是指定外面的來源目錄，這裡是指定裡面的目的地。
-
-我們也常常會看到 COPY . .，意思是將 Build Context 中可用的內容複製到目前的工作目錄。這時候就要注意，有沒有把不需要的東西也一起複製進去。
-
-例如 .git、暫存檔、開發時的 node_modules，或者不應該參與建構的設定檔，都可以透過放在 Build Context 根目錄的 .dockerignore 檔案排除。
+COPY 的目的地如果是點，就是目前的 Image 工作目錄 /app；來源的點則代表 Context 根目錄。可以透過 Context 根目錄的 .dockerignore 排除不需要或敏感的檔案，例如：
 
 ```text
 .git
@@ -227,29 +204,16 @@ node_modules
 __pycache__
 ```
 
-它的用途是限制哪些本機檔案會被提供給建構過程，而不只是為了讓 Image 變小。即使 COPY 的來源寫成 .，被排除的檔案也不會因此被複製進去。不要將不必要的檔案或敏感資訊提供給建構過程。
+被排除的檔案不會因 COPY . . 而被複製進去。
 
-好，那另外一個跟 COPY 很像的指令就是 ADD。
-
-如果我只是要把一個普通檔案從 Build Context 複製到 Image，ADD 也能做到。
-
-兩者的差異在於 ADD 還提供了一些額外的功能。例如我有一份本機的 tar.gz 封存檔，COPY 會把它當作檔案複製進去，但是 ADD 可以把 Docker 所支援的本機 tar 封存檔自動解開到目的地。
+ADD 也能複製檔案，但有額外能力。
 
 ```dockerfile
 COPY assets.tar.gz /app/
-```
-
-```dockerfile
 ADD assets.tar.gz /app/
 ```
 
-如果我使用第一種，/app 裡面會有 assets.tar.gz 這個檔案。如果使用第二種，/app 裡面則會有封存檔解開後的內容。
-
-ADD 也能從遠端 URL 或 Git Repository 取得資料。不過遠端下載的 tar 檔預設不等同於本機 tar 的自動解壓縮行為；一般檔案複製也不需要使用這些額外功能。
-
-因此如果需求就是單純複製檔案，我會建議使用 COPY。當你真的需要 ADD 提供的能力時，再選擇 ADD，讓 Dockerfile 的意圖更清楚。
-
-這兩個指令雖然功能不完全一樣，但共同點都是將內容放進檔案系統，所以檔案系統產生的差異可以透過新的 Layer 保存。
+COPY 保留封存檔本身，ADD 則會自動解開支援的本地 tar 封存檔。ADD 也支援遠端 URL 或 Git Repository，但遠端 tar 預設不會像本地 tar 一樣自動解開。單純複製時優先使用 COPY。兩者留下的檔案系統差異都可保存為 Layer。
 
 #### 講解段落：RUN
 
@@ -408,61 +372,33 @@ docker run --rm --entrypoint python my-app --version
 
 #### 講解段落：EXPOSE
 
-接下來是 EXPOSE。我覺得這個指令特別值得講一下，因為很容易誤以為只要寫了這一行，Port 就被打開了。
-
 ```dockerfile
 EXPOSE 8000
 ```
 
-EXPOSE 是用來宣告這份 Image 預期會在 Container 裡使用哪個 Port。它不會讓應用程式開始監聽 8000，也不會把 Host 的 Port 自動對應到 Container 的 8000。
-
-應用程式到底有沒有監聽這個 Port，還是取決於應用程式本身的設定。至於要不要讓 Host 的 Port 對應到 Container，則是建立 Container 時另外決定的事情。
-
-上一次分享我們就使用過 -p 8000:8000。這個才是明確要求 Docker 建立 Host Port 與 Container Port 的對應。
-
-```bash
-docker run --rm -p 8000:8000 my-app
-```
-
-即使 Dockerfile 沒有宣告 EXPOSE，我們通常一樣可以使用 -p 指定 Port Mapping；而即使有 EXPOSE，也不代表 Host 上自動出現對應的 Port。Docker 另有 -P 可以根據宣告的 Ports 自動選擇對應的 Host Ports，但那是我們另外要求 Docker 做的事情。
-
-所以 EXPOSE 本身留下的是 Image 的設定資訊，不是在建構時建立網路連線或修改應用程式。
+EXPOSE 宣告應用程式預期使用的 Container Port，不會讓程式開始監聽，也不會自動發布 Host Port。需要 Port Mapping 時仍由 docker run 的 -p 等設定決定。
 
 #### 講解段落：VOLUME
 
-另外一個常見的宣告是 VOLUME。
-
-先簡單介紹一下所謂的 Volume。Container 自己有可寫入的檔案系統，但有些資料可能希望獨立於 Container 的檔案系統保存，例如服務產生的資料。我們可以透過 Docker 管理一份獨立的儲存空間，並將它掛載到 Container 的某個目錄，讓程式透過這個目錄存取資料。這份由 Docker 管理的儲存空間就是 Docker Volume。
+Volume 是 Docker 管理、可掛載至 Container 目錄的獨立儲存空間。
 
 ```dockerfile
 VOLUME ["/data"]
 ```
 
-這行是宣告 Container 裡的 /data 預期要作為 Volume 的掛載位置。
-
-不過它和 EXPOSE 有一個重要差異。一般情況下，透過 Docker 建立一個新的 Container 時，如果這個位置沒有另外指定掛載，Docker 會建立一個沒有由使用者明確命名的 Volume，也就是匿名 Volume，並掛載到這個位置。所以不能說 VOLUME 跟 EXPOSE 都只是宣告，完全不會導致任何行為。
-
-它也不等於指定好某個 Host 路徑或一個固定名稱的 Volume。如果希望使用特定的儲存空間，通常還是需要在建立 Container 時明確指定。
-
-這一節先理解它的用途即可，不深入 Volume 的生命週期與其他掛載方式。
+VOLUME 宣告掛載位置；一般 Docker 建立 Container 時，若未另外指定該位置的掛載，會建立匿名 Volume。它不指定固定 Host 路徑或 Volume 名稱。
 
 #### 講解段落：HEALTHCHECK
 
-最後是 HEALTHCHECK。
-
-一個 Container 正在執行，不代表它裡面的應用程式一定可以正常提供服務。我們可能希望 Docker 定期執行某個檢查，判斷服務是否健康。
-
-例如 Python API 提供一個 /health 的 HTTP Endpoint，我們可以設定 Docker 定期向這個 Endpoint 發送請求。
+Container 正在執行不代表服務健康。HEALTHCHECK 設定 Docker 在 Container 執行期間定期執行檢查，例如：
 
 ```dockerfile
-HEALTHCHECK --interval=30s --timeout=3s CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).close()"
+HEALTHCHECK CMD curl -f http://localhost:8000/health || exit 1
 ```
 
-這裡假設 Image 內有 Python，而且應用程式本身已經提供 /health。這個設定會在 Container 執行時由 Docker 進行檢查，依照指令執行成功或失敗來更新健康狀態，而不是在建構 Image 時就執行這個檢查。
+假設 Image 內有 curl，且服務提供 /health。Docker 依檢查結果更新健康狀態，unhealthy 本身不會自動觸發重啟。
 
-Docker 將 Container 標記為 unhealthy，本身也不代表它一定會自動重新啟動；是否需要額外處置，取決於實際使用的管理方式。
-
-如果部署到 Kubernetes，通常會在 Kubernetes 的部署設定裡另外定義健康檢查，而不是假設 Dockerfile 的 HEALTHCHECK 會自動成為 Kubernetes 的檢查設定。這是之後再討論的內容。
+<!-- 講者備註：Kubernetes 需另外定義健康檢查；EXPOSE 可供 docker run -P 使用。原有技術反例保留於附錄。 -->
 
 ### 2.4 Additional Instructions
 
@@ -508,26 +444,18 @@ MAINTAINER 是以前記錄維護者資訊的指令，現在已經被棄用，可
 
 ### 3.2 Cache Storage
 
-那這些成果實際上放在哪裡？
+Cache 由負責建構 Image 的 Builder 管理，現代 Docker 通常使用 BuildKit。Cache 不在專案目錄，也不等於最終 Image。
 
-我們平常執行 docker build 時，Docker 會有一個專門負責建構 Image 的元件，我們先將它稱為 Builder。現在的 Docker 通常使用 BuildKit 來實作這套建構機制。今天不需要知道 BuildKit 的內部架構，只要理解是由負責建構的那個元件管理建構結果及其 Cache。
-
-這些 Cache 預設是由各自的 Builder 保存在它自己的儲存空間，而不是直接寫進我們專案的 Dockerfile 目錄，也不是只存在於我們剛才產生的最終 Image 裡。
-
-例如一般在 Linux 主機上使用 Docker 預設的 Builder，相關資料會由 Docker 與其儲存機制管理；Docker 通常有自己的資料目錄，但實際路徑會受到 Docker 版本、資料目錄設定和所使用的儲存方式影響。
-
-如果使用的是另外啟動在 Container 裡的 BuildKit Builder，它可以透過 Docker 管理的一份獨立 Volume 保存建構狀態與 Cache。舉例來說，這份 Volume 會掛載到 BuildKit Container 裡預設的 /var/lib/buildkit 目錄，至於它在 Host 上真正對應的儲存位置，則需要查看該 Volume 的設定。這時候就不能只去找原本 Docker Engine 的某個固定子目錄。
+實際位置取決於建構方式。例如獨立的 BuildKit Container 可將 Docker Volume 掛載到 /var/lib/buildkit 保存狀態；Host 上的實際位置可透過 docker volume inspect 查看。預設 Docker Builder 的資料位置則依安裝與儲存設定而異。
 
 ```bash
 docker buildx ls
 docker buildx du
 ```
 
-第一個指令可以確認目前有哪些 Builder 及其使用的方式，第二個可以查看所選 Builder 的建構快取使用情況。這兩個指令只作觀察，不需要在這裡介紹 Buildx 的完整操作。
+前者查看 Builder，後者查看所選 Builder 的快取使用情況。CI 若每次換新機器或 Builder，就不一定能重用前一次的本機 Cache；外部 Cache 的設定留待之後。
 
-<!-- 講者備註：具體位置示意可用 docker-container driver：專用 Docker Volume 掛載至 BuildKit Container 的 /var/lib/buildkit（預設狀態目錄）；透過 docker inspect 該 Builder Container 的 Mounts 與 docker volume inspect 取得實際主機來源。對預設 docker driver 不宣稱所有快取都在 /var/lib/docker/buildkit；Docker Desktop 的資料可能在 VM 內，不能將容器內路徑當成開發電腦路徑。 -->
-
-也因為 Cache 是由 Builder 管理，如果今天 CI 的每一次 Build 都是在不同的新機器或新的 Builder 上執行，上一個 Builder 的本機 Cache 就不一定能被下一個 Builder 使用。可以另外設定外部 Cache 以便重用，但這次先專注在單一 Builder 的基本機制。
+<!-- 講者備註：docker-container driver 可用 docker inspect 查看 Mounts；Docker Desktop 資料可能位於 VM。不可宣稱所有 Cache 都在 /var/lib/docker/buildkit。 -->
 
 ### 3.3 Cache Hit & Invalidation
 
@@ -728,23 +656,12 @@ EXPOSE 80
 
 ### 4.4 Dockerfile Optimization — Putting It All Together
 
-好，我們最後回到這兩份 Dockerfile，看看我們今天學到的事情實際上是怎麼被應用進去的。
+回頭看兩份 Dockerfile：選擇 Base Image 是為了重用環境，COPY 與 .dockerignore 控制輸入，先安裝依賴再加入原始碼是為了重用 Cache，Multi-stage 則讓最終 Image 只包含執行所需的內容，並可選擇適當的執行權限。
 
-當我們選擇 SDK、Node.js 或 Runtime Image，是因為我們知道 Base Image 可以讓我們沿用已經存在的建構成果，而不需要從零開始準備這些環境。
-
-當我們使用 COPY 及 .dockerignore，是因為我們要有意識地控制建構過程可以使用哪些檔案，以及最後需要放進 Image 的內容。
-
-當我們將 csproj、package.json 或 requirements.txt 等相依資訊先複製進去，完成相依套件安裝，再複製比較常改動的原始碼，是因為我們理解了 Build Cache 會受到建構指示及其所依賴的輸入影響。
-
-而使用 Multi-stage Build，則是因為我們理解建構環境與執行環境的需求不一定相同，可以在需要完整建構工具的環境完成工作，再只將必要的產物交付到適合實際執行的環境。
-
-所以真正要考量的不是 Dockerfile 有幾行、Image 有幾層，或者是不是所有專案都必須使用 Multi-stage Build。
-
-我們要能夠看出每個步驟為什麼存在、它需要哪些輸入、留下了什麼結果，以及這個結果在應用程式執行時是否真的需要。
-
-只要能用這些觀念去判斷，不論今天寫的是 Python、C# 還是前端，我們都能依照專案本身的需求設計自己的 Dockerfile，而不是只能拿一份範例不斷複製貼上。
+設計 Dockerfile 不必追求行數或 Layer 數量最少，而要判斷每一步需要哪些輸入、留下什麼結果，以及執行時是否真的需要。這套判斷方式可以應用到不同語言的專案。
 
 ---
+
 # 講者準備與實驗附錄（非口語稿）
 
 以下內容供分享前準備，不屬於需要逐字念出的課程內容。所有操作以 Linux Container 與可正常連線取得套件、Base Image 的 Docker 環境為前提。
@@ -1014,7 +931,7 @@ docker image ls lesson2-frontend
 - 2.1 的 FROM 範例刻意拆成概念對照與完成本章後的完整實作。2.2 的 Layer 影響判斷貫穿講解，不再安排重複的指令分類總結。
 - 最後一章不另外重講各指令定義，而以 C# 和前端範例驗證知識可以跨語言應用。
 - 完整口語稿涵蓋四章及實驗，可能超過 60 分鐘；不為了符合原時間估計而刪除已確認範圍。實際時間仍需試講，附錄及講者備註不列入必念文字。
-- 本次已完成文字層級的結構與口語連貫性審查，未實際播放語音試講、未於 Docker Engine 執行實驗，不能保證所有範例已通過實機驗證。沒有將本次草稿同步到 GitHub 或轉為正式 Confluence 教材。
+- 本次已完成文字層級的結構與口語連貫性審查，未實際播放語音試講、未於 Docker Engine 執行實驗，不能保證所有範例已通過實機驗證。本稿同步至 GitHub，尚未轉為正式 Confluence 教材。
 
 ## 4. 技術查核來源
 
