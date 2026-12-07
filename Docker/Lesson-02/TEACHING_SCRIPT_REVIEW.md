@@ -1,7 +1,7 @@
 # Docker Lesson 02 — Teaching Script Review
 
 原稿：TEACHING_SCRIPT.md（保留不動）
-審查進度：1.1–1.3 已確認；下一節 1.4 Layer Sharing。
+審查進度：第一章 1.1–1.4 已定稿；下一節 2.1 Build Starting Point。
 每次確認小節後，保存完整修訂口語稿；未審查部分仍以原稿為基準。以下依本次對話確認的版本整理。
 
 ## 1.1 Image Composition
@@ -67,3 +67,21 @@ Docker 會透過新的 Layer 來記錄這些變更，而不是回頭修改原本
 不過，不可變性也帶來了一個重要的好處。既然已經建立的 Layer 不會被修改，那麼不同的 Image 就可以安全地共用相同的 Layer。
 
 這就是下一節要介紹的 Layer Sharing。
+
+## 1.4 Layer Sharing
+
+因為 Layer 具有不可變性，所以不同的 Image 可以共用相同的 Layer，而不需要重複儲存。
+
+舉例來說，假設我們有兩個不同的 Python 應用程式，但它們需要安裝的套件完全相同。
+
+那麼，這兩個 Image 就可以共用同一個已經安裝好這些套件的 Layer，再各自加入自己的 Python 程式碼，以及設定不同的啟動指令。
+
+也就是說，即使是兩個不同的 Image，它們仍然可以共用部分的 Layers。
+
+這就是所謂的 Layer Sharing。
+
+那既然已經建立好的 Layer 可以被重複使用，我們是不是也可以直接沿用別人已經準備好的 Python 執行環境，而不需要每次都從頭準備呢？
+
+這就是我們下一章要探討的內容。
+
+<!-- 後續課程備註：第三堂再透過實際 Image Manifest、Configuration JSON 與 Layer 封存檔介紹 OCI Image Specification、Digest 與 Registry；第一章維持已確認的講解深度。 -->
