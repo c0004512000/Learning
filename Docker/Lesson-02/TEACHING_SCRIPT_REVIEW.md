@@ -24,15 +24,23 @@ Filesystem Layers 保存的是檔案系統的內容，例如 Python Interpreter�
 
 ## 1.2 Understanding Image Layers
 
-剛才我們提到，Docker Image 的檔案系統是由多個 Layer 所組成的，那麼 Layer 到底是什麼？
+剛才我們提到，Image 的檔案系統是由多個 Layer 所組成的，那麼 Layer 到底是什麼？
 
 我們可以先把 Layer 理解成一份檔案系統的變更紀錄，它記錄了哪些檔案或目錄被新增、修改或刪除。
 
-假設我們今天要準備一個 Python 應用程式的執行環境。
+在建構 Image 的過程中，我們可能會對檔案系統進行多次變更，而 Docker 可以透過逐步新增 Layer 的方式，將這些變更保存下來。
 
-我們首先準備基本的 Linux 使用者空間檔案，接著安裝 Python，再安裝應用程式所需要的套件，最後放入我們自己撰寫的程式。
+那麼，什麼情況下需要新增 Layer 呢？
 
-假設這四個階段分別形成四個 Layer，那麼每個 Layer 保存的就不是當下完整的檔案系統，而是相對於前一階段所產生的檔案系統變更。
+還記得我們剛才提到，Docker Image 包含 Filesystem Layers 和 Image Configuration 嗎？
+
+如果我們在建構過程中改變了檔案系統的內容，就需要透過 Layer 保存這些變更。但如果只是調整 Image Configuration 裡面的設定，就不需要新增 Filesystem Layer。
+
+接下來，我們就透過一份簡單的 Dockerfile，來理解這兩者的差異。
+
+舉例來說，我們現在看到的這份 Dockerfile 裡面有四條指令，但這並不代表在建構 Image 的過程中，就會新增四個 Filesystem Layers。
+
+至於哪些指令會新增 Layer，哪些不會，我們會在下一章介紹 Dockerfile 時再進一步說明。
 
 當 Docker 建立 Container 時，就會依照這些 Layer 的順序，將各層的內容組合起來，呈現出一個完整的檔案系統視圖。
 
