@@ -77,9 +77,10 @@
 ## Chapter 4 — Multi-stage Build & Image Optimization
 
 ### 4.1 Build Environment vs. Runtime Environment
-先透過 C# 編譯所需 SDK 與實際執行需求的差異建立問題，再引入 Stage、多個 FROM、命名 Stage 與 COPY --from 的產物傳遞；解釋最終 Image 不必包含前一個獨立 Stage 的所有 Layers。
+以 C# 說明建構所需 SDK 與執行所需 Runtime、發佈產物的差異，解釋不必要的 SDK 如何增加 Image Size，以及 Layer Immutability 為什麼使後續移除 SDK 無法縮小 Image；以如何分離建構與執行環境的問題收尾。
 
 ### 4.2 Multi-stage Build — C# / ASP.NET Core
+引入 Multi-stage Build、Stage、多個 FROM、命名 Stage 與 COPY --from 的產物傳遞，解釋最終 Image 不必繼承前一個獨立 Stage 的所有 Layers。
 以單一 ASP.NET Core 專案為例：SDK Stage 先複製專案依賴描述、restore，再複製原始碼並 publish；ASP.NET Runtime Stage 只取得發佈產物並設定 ENTRYPOINT。說明 Cache 與 Image 內容最佳化的應用，範例尚待實測。
 
 ### 4.3 Multi-stage Build — Frontend
