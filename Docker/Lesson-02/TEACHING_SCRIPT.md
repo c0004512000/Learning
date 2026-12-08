@@ -355,9 +355,25 @@ HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
 
 ### 3.1 What Is Build Cache?
 
-Build Cache 讓 Builder 重用符合條件的先前建構結果，避免重新執行，例如直接重用上次 pip install 的成果。
+Docker 在建構 Image 的過程中，會將各個建構步驟的結果保存下來，讓後續的 Build 有機會直接重用這些結果，而不需要重新執行相同的操作，這就是 Build Cache。
 
-Layer Sharing 是共用既有檔案系統 Layer；Build Cache 則是判斷先前建構結果是否適用於這次操作，兩者不能畫上等號。
+那麼，Docker 是如何判斷先前的建構結果是否可以被重用呢？
+
+基本上會考量以下幾個條件：
+
+- 目前要執行的 Dockerfile 指令是否相同
+- 執行該指令之前的建構環境是否相同，包含既有的 Filesystem Layers 與相關 Configuration
+- 該指令所依賴的其他輸入是否相同
+
+例如，對於 COPY 和 ADD 指令，除了指令本身之外，Docker 還會檢查來源檔案的內容及相關屬性，例如檔案權限，是否與先前一致。
+
+當這些條件都符合，而且先前的 Build Cache 仍然存在，Docker 就可以直接重用先前的建構結果，而不需要重新執行該步驟，這就稱為 Cache Hit。
+
+反之，如果找不到符合條件的 Cache，就稱為 Cache Miss，Docker 就需要重新執行該步驟。
+
+在一般依序建構的 Dockerfile 中，一旦某個步驟的 Cache 失效，後續依賴該建構結果的步驟也會受到影響。
+
+因此，Dockerfile 的指令排列順序，會直接影響 Build Cache 的使用效率，進而影響 Image 的建構時間。
 
 ### 3.2 Cache Storage
 
