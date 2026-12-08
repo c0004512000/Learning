@@ -86,8 +86,14 @@
 ### 4.3 Multi-stage Build — Frontend
 以 Vite 靜態前端為例：Node.js Stage 先複製依賴清單與 lockfile、npm ci，再複製原始碼並 build；NGINX Stage 只取得 dist 靜態產物。說明此案例不需要 Node.js Runtime，但不推廣至所有前端架構（例如 SSR）。範例尚待實測。
 
-### 4.4 Dockerfile Optimization — Putting It All Together
-以 C# 與前端案例統整 Base Image 選擇、Layer 不可變性、Context 範圍、Cache 友善的指令順序、建構與執行環境分離及適當執行權限。最佳實務從前面機制推導，不另行背誦規則。
+### 4.4 Key Takeaways — Dockerfile Optimization
+
+- **Base Image**：重用既有的執行環境，避免重複建構
+- **Build Context**：透過 `COPY` 與 `.dockerignore` 控制建構時所使用的檔案
+- **Build Cache**：合理安排 Dockerfile 指令的順序，提高 Cache 的重用率
+- **Multi-stage Build**：分離建構環境與執行環境，減少不必要的 Image Size
+- **Runtime Permissions**：設定適當的應用程式執行權限
+- **Dockerfile Design**：不刻意追求最少的指令或 Layer 數量，而是思考每個建構步驟需要什麼、會留下什麼，以及最終 Image 應該包含哪些內容
 
 ## 章節邊界與審查原則
 Chapter 1 專注 Image 結構；Chapter 2 解釋建構行為；Chapter 3 最佳化建構效率；Chapter 4 最佳化建構產物並綜合應用。
