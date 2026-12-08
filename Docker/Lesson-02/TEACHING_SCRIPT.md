@@ -375,22 +375,7 @@ Docker 在建構 Image 的過程中，會將各個建構步驟的結果保存下
 
 因此，Dockerfile 的指令排列順序，會直接影響 Build Cache 的使用效率，進而影響 Image 的建構時間。
 
-### 3.2 Cache Storage
-
-Cache 由負責建構 Image 的 Builder 管理，現代 Docker 通常使用 BuildKit。Cache 不在專案目錄，也不等於最終 Image。
-
-實際位置取決於建構方式。例如獨立的 BuildKit Container 可將 Docker Volume 掛載到 /var/lib/buildkit 保存狀態；Host 上的實際位置可透過 docker volume inspect 查看。預設 Docker Builder 的資料位置則依安裝與儲存設定而異。
-
-```bash
-docker buildx ls
-docker buildx du
-```
-
-前者查看 Builder，後者查看所選 Builder 的快取使用情況。CI 若每次換新機器或 Builder，就不一定能重用前一次的本機 Cache；外部 Cache 的設定留待之後。
-
-<!-- 講者備註：docker-container driver 可用 docker inspect 查看 Mounts；Docker Desktop 資料可能位於 VM。不可宣稱所有 Cache 都在 /var/lib/docker/buildkit。 -->
-
-### 3.3 Cache Hit & Invalidation
+### 3.2 Cache Hit & Invalidation
 
 Builder 根據建構操作、相關輸入與前置建構結果尋找可重用的成果。找到就是 Cache Hit，找不到就是 Cache Miss。
 
@@ -406,7 +391,7 @@ Builder 根據建構操作、相關輸入與前置建構結果尋找可重用的
 
 <!-- 講者備註：COPY/ADD 的 mtime 本身不作失效依據；不要將線性規則推廣至所有獨立 Stage 或進階語法。 -->
 
-### 3.4 Optimizing Dockerfile
+### 3.3 Optimizing Dockerfile
 
 比較兩份 Dockerfile：
 
