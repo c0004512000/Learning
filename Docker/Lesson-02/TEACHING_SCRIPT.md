@@ -517,11 +517,16 @@ EXPOSE 80
 
 <!-- 講者備註：限靜態前端；SSR、特殊路由或 Runtime 設定需另行處理。 -->
 
-### 4.4 Dockerfile Optimization — Putting It All Together
+### 4.4 Key Takeaways — Dockerfile Optimization
 
-回頭看兩份 Dockerfile：選擇 Base Image 是為了重用環境，COPY 與 .dockerignore 控制輸入，先安裝依賴再加入原始碼是為了重用 Cache，Multi-stage 則讓最終 Image 只包含執行所需的內容，並可選擇適當的執行權限。
+<!-- 本小節口語稿已定稿。 -->
 
-設計 Dockerfile 不必追求行數或 Layer 數量最少，而要判斷每一步需要哪些輸入、留下什麼結果，以及執行時是否真的需要。這套判斷方式可以應用到不同語言的專案。
+- **Base Image**：重用既有的執行環境，避免重複建構
+- **Build Context**：透過 `COPY` 與 `.dockerignore` 控制建構時所使用的檔案
+- **Build Cache**：合理安排 Dockerfile 指令的順序，提高 Cache 的重用率
+- **Multi-stage Build**：分離建構環境與執行環境，減少不必要的 Image Size
+- **Runtime Permissions**：設定適當的應用程式執行權限
+- **Dockerfile Design**：不刻意追求最少的指令或 Layer 數量，而是思考每個建構步驟需要什麼、會留下什麼，以及最終 Image 應該包含哪些內容
 
 ---
 
