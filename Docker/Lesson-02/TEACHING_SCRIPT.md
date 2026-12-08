@@ -351,19 +351,7 @@ HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
 
 <!-- 講者備註：範例假設 Image 已安裝 curl 且服務提供 /health；參數數值僅供示範。Kubernetes 需另外定義健康檢查；EXPOSE 可供 docker run -P 使用。 -->
 
-### 2.4 Additional Instructions
-
-其他指令快速認識即可：
-
-| 指令 | 用途 |
-|---|---|
-| LABEL | 記錄 Image 的描述性資訊（Metadata） |
-| SHELL | 指定相關指令預設使用的 Shell |
-| ONBUILD | 記錄待其他 Image 以此為 Base Image 時觸發的建構指令 |
-| STOPSIGNAL | 設定停止 Container 時傳給主要 Process 的預設訊號 |
-| MAINTAINER | 舊版維護者資訊指令，已棄用，改用 LABEL |
-
-RUN echo hello 是由 Shell 解讀的 Shell Form；CMD ["python", "app.py"] 是直接指定程式與參數的 Exec Form。前面的 CMD / ENTRYPOINT 比較均使用 Exec Form。
+<!-- REQUIRED SUPPLEMENT — Additional Instructions：正式教材附錄須保留 LABEL、SHELL、ONBUILD、STOPSIGNAL、已棄用的 MAINTAINER 的用途與簡短語法範例，供自行查閱，不列入口語教學。Shell Form / Exec Form 已於 2.3 簡介。 -->
 
 現在只修改 app.py，套件清單沒有變，再次 Build 時需要重新安裝所有套件嗎？
 
@@ -776,7 +764,7 @@ docker image ls lesson2-frontend
 - 同一 Layer 的內容可重用，不代表只要軟體版本相同就一定是同一 Layer；也不代表一定存在可使用的 Build Cache。
 - 已在前層保存的檔案不會因後層刪除而消失；同一步驟內建立並清理暫存檔的效果，與跨步驟刪除不同。
 - EXPOSE 不會開啟應用程式監聽或建立 Host Port Mapping；Docker 的 -P 可採用這些宣告資訊。VOLUME 在一般 Docker Container 建立時可觸發匿名 Volume 掛載，因此不能將兩者視為完全等效的被動標記。
-- CMD/ENTRYPOINT 的搭配與覆寫示範限定使用 Exec Form；不概括 Shell Form 的特殊行為。Shell Form、Exec Form 仍在補充段落說明，並非罕見語法。
+- CMD/ENTRYPOINT 的搭配與覆寫示範限定使用 Exec Form；不概括 Shell Form 的特殊行為。Shell Form、Exec Form 已於 2.3 簡介，並非罕見語法。
 - ARG 不會自動成為 Runtime 環境變數，但值仍可能留在歷史、相關資料或建構產物；禁止把 ARG 當秘密資料保護機制。
 - Builder 的 Cache 不等於最終 Image，且不存在適用於所有 Docker 安裝方式的固定主機路徑。快取命中亦不代表遠端套件為最新版。
 - C# 與前端範例均為特定專案類型的示範，不宣稱可不修改地適用於所有公司專案。Build Stage 不出現在最終 Image 的繼承鏈中，不代表 Builder 上沒有其 Cache 或暫存成果。
