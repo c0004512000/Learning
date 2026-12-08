@@ -375,52 +375,54 @@ Docker 在建構 Image 的過程中，會將各個建構步驟的結果保存下
 
 因此，Dockerfile 的指令排列順序，會直接影響 Build Cache 的使用效率，進而影響 Image 的建構時間。
 
-### 3.2 Cache Hit & Invalidation
+### 3.2 Optimizing Dockerfile
 
-Builder 根據建構操作、相關輸入與前置建構結果尋找可重用的成果。找到就是 Cache Hit，找不到就是 Cache Miss。
+在不影響各個建構步驟之間依賴關係的前提下，我們應該盡量將變動頻率低且耗時的操作前移，將變動頻率高的操作後移，以提高 Build Cache 的重用效率。
 
-| 變更 | 對 Cache 的影響 |
-|---|---|
-| Base Image 實際內容改變 | 後續步驟的起點可能改變 |
-| COPY 來源內容或相關屬性改變 | 原本結果可能失效，並非只看檔名或修改時間 |
-| RUN 指令或相關前置結果改變 | 可能無法重用原本結果 |
+我們以第一堂 Sharing 使用過的 Dockerfile 為例，比較以下兩種寫法。
 
-一般單一 Stage 的線性建構中，較早的步驟失效，後續依賴它的步驟通常也會重新處理。
-
-但 RUN pip install requests 不會因遠端網站發布新版就自動失效。快取命中不代表依賴是最新版，仍需另外管理版本與更新。
-
-<!-- 講者備註：COPY/ADD 的 mtime 本身不作失效依據；不要將線性規則推廣至所有獨立 Stage 或進階語法。 -->
-
-### 3.3 Optimizing Dockerfile
-
-比較兩份 Dockerfile：
+**Version A — Before Optimization**
 
 ```dockerfile
-FROM python:3.13-slim-trixie
+FROM python:3.12-slim
+
 WORKDIR /app
+
 COPY . .
 RUN pip install --no-cache-dir -r requirements.txt
+
 CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
 ```
+
+第一種寫法是先將整個專案的檔案複製進去，再安裝應用程式所需要的 Dependencies。
+
+這樣的寫法，即使我們只修改了 app.py，沒有修改 requirements.txt，仍然會因為 COPY 指令的 Cache 失效，導致後續安裝 Dependencies 的步驟需要重新執行。
+
+**Version B — After Optimization**
 
 ```dockerfile
-FROM python:3.13-slim-trixie
+FROM python:3.12-slim
+
 WORKDIR /app
+
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
+
 COPY app.py .
+
 CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
 ```
 
-第一種只要 app.py 改變，COPY 及後續安裝步驟通常就要重新處理。第二種先提供安裝真正需要的 requirements.txt，只修改 app.py 時，安裝步驟便有機會命中 Cache。
+第二種寫法就是我們第一堂 Sharing 使用的 Dockerfile。
+
+我們先將安裝 Dependencies 所需要的 requirements.txt 複製進去，完成套件安裝之後，再將 app.py 複製進去。
+
+如此一來，當我們只修改 app.py 時，前面安裝 Dependencies 的步驟仍然可以重用 Build Cache，而不需要重新安裝套件。
+
+透過這樣的指令排列方式，我們就可以避免不必要的建構操作，縮短 Image 的建構時間。
 
 <!-- REQUIRED EXPERIMENT：依附錄 C 分別首次 Build、修改 app.py 再 Build，觀察 CACHED；再修改 requirements.txt，觀察安裝步驟重新處理。尚未實測。 -->
-
-CACHED 表示重用了建構結果；pip 的 --no-cache-dir 只關閉 pip 自己的下載快取，不影響 Docker 重用 RUN 的能力。
-
-設計原則是讓昂貴且穩定的操作先完成，容易改變的輸入晚一點加入，並維持正確的依賴順序。也不要為了減少 Layer 就合併所有 RUN，否則可能犧牲快取重用。
-
-建構效率改善了，但最終 Image 是否還包含不必要的工具？
+<!-- 講者備註：pip 的 --no-cache-dir 只關閉 pip 自己的快取，不影響 Docker 重用 RUN 的能力。 -->
 
 ---
 
