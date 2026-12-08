@@ -444,16 +444,23 @@ CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
 
 ### 4.2 Multi-stage Build — C# / ASP.NET Core
 
-Dockerfile 每個 FROM 開始一個 Stage，可以選擇不同 Base Image 並命名。透過 COPY --from 從指定 Stage 的檔案系統取得產物，而非本地 Context。這就是 Multi-stage Build：在建構環境完成工作，再將必要產物交給獨立的執行環境。
+<!-- 本小節口語稿已定稿。 -->
 
-<!-- REQUIRED VISUAL：Build Stage 包含 SDK、原始碼、依賴、publish output；Runtime Stage 使用獨立 Base Image，箭頭只傳遞產物。 -->
+為了解決這個問題，Docker 提供了 Multi-stage Build，讓我們可以在同一份 Dockerfile 中，分別定義建構與執行應用程式所需要的環境。
 
-我們先看一份 ASP.NET Core 的 Dockerfile。
+我們可以透過多個 FROM 指令定義不同的建構階段，每個階段稱為一個 Stage，並且可以透過 AS 為 Stage 命名。
 
-假設這是一個使用 .NET 10 的單一 Web 專案，專案檔是 MyApp.csproj，建構完成後會產生 MyApp.dll 與相關的發佈檔案。
+接著，我們可以透過 COPY --from，從指定 Stage 的 Filesystem 複製檔案，而不是從原本的 Build Context 複製。
+
+以 C# 為例，第一個 Stage 使用 .NET SDK Image，先還原 Dependencies，再複製原始碼，最後透過 dotnet publish 產生發佈產物。
+
+第二個 Stage 使用 ASP.NET Runtime Image，透過 COPY --from 將第一個 Stage 的發佈產物複製進來，再設定應用程式的啟動指令。
+
+Docker 預設會以最後一個 Stage 作為最終 Image 的輸出目標，因此最終的 Image 不需要繼承第一個 Stage 中包含 SDK 的 Layers，就能取得應用程式執行所需要的發佈產物，進而減少 Image Size。
 
 ```dockerfile
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+
 WORKDIR /src
 
 COPY MyApp.csproj .
@@ -462,22 +469,22 @@ RUN dotnet restore MyApp.csproj
 COPY . .
 RUN dotnet publish MyApp.csproj -c Release -o /out --no-restore
 
+
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
+
 WORKDIR /app
 
 COPY --from=build /out .
+
 USER $APP_UID
 EXPOSE 8080
+
 ENTRYPOINT ["dotnet", "MyApp.dll"]
 ```
 
+<!-- REQUIRED VISUAL：Build Stage 包含 SDK、原始碼、依賴、publish output；Runtime Stage 使用獨立 Base Image，箭頭只傳遞產物。 -->
+
 <!-- 講者備註：此例選用官方 Linux .NET 10 SDK/ASP.NET Image，假設 ASP.NET Core framework-dependent publish、預設 AssemblyName 為 MyApp、Image 提供 APP_UID（內建非 root app 使用者）與預設 HTTP 8080 設定；若公司專案修改 Port、AssemblyName、NuGet 設定或檔案權限，需調整。使用附錄 D 的 .dockerignore。 -->
-
-第一個 Stage 使用 SDK，先 restore 再複製原始碼，最後 publish 至 /out。--no-restore 避免重複還原。
-
-第二個 Stage 使用 ASP.NET Runtime Image，COPY --from=build /out . 從 build Stage 的絕對路徑 /out 複製產物至 /app，再以官方 Image 提供的非 root 使用者執行 MyApp.dll。
-
-預設輸出最後一個 Stage，因此最終 Image 不包含 SDK Stage 的整組 Layers；但 Builder 仍可能保留其 Cache。
 
 <!-- 講者備註：多專案 Solution 須在 restore 前提供所有相關 csproj、NuGet.config、Directory.Build.props 等輸入；APP_UID 與 8080 依本例官方 Image 設定。 -->
 
