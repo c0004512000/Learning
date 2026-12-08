@@ -224,64 +224,132 @@ RUN 建立帳號並修改系統檔案；USER 指定後續 RUN 與 Container 預�
 
 ### 2.3 Defining Container Behavior
 
-環境準備完成後，接下來定義 Container 的預設行為。
+<!-- 本小節口語稿已定稿；語法範例供教材展示，尚未實機驗證。 -->
+
+在準備好應用程式的執行環境之後，接下來我們來定義 Container 啟動及執行時的行為。
 
 #### 講解段落：CMD 與 ENTRYPOINT
 
-```dockerfile
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
-```
-
-CMD 保存啟動時的預設指令或參數，不像 RUN 在 Build 時執行。假設沒有繼承 ENTRYPOINT，docker run my-app 就會執行上述完整指令。
-
-如果希望固定主要執行程式，但允許調整預設參數，可以拆成：
+在介紹之前，先簡單認識兩種撰寫形式：Shell Form 由 Shell 解讀指令，Exec Form 則以 JSON 陣列指定指令及參數。接下來的比較都以 Exec Form 為前提。
 
 ```dockerfile
-ENTRYPOINT ["uvicorn"]
-CMD ["app:app", "--host", "0.0.0.0", "--port", "8000"]
+# Shell Form
+CMD python app.py
+# Exec Form（另一種寫法）
+CMD ["python", "app.py"]
 ```
 
-這裡方括號中的每個字串都是獨立的程式名稱或參數，Docker 會直接組合兩者。
+我們可以透過 CMD 或 ENTRYPOINT 指定 Container 啟動時要執行的指令。RUN 是在 Image 建構階段執行，而 CMD 與 ENTRYPOINT 所設定的指令則是在 Container 啟動時執行。
 
-| 執行方式 | 實際執行 |
-|---|---|
-| docker run my-app | uvicorn app:app --host 0.0.0.0 --port 8000 |
-| docker run my-app app:app --port 9000 | uvicorn app:app --port 9000 |
-| docker run --entrypoint python my-app --version | python --version |
+假設今天我們希望執行 python app.py，不論透過 CMD 還是 ENTRYPOINT 指定這條指令，在沒有額外傳入參數的情況下，執行結果都是一樣的。
 
-Image 名稱後的參數會取代整組 CMD，而非只替換其中一個參數。只有 CMD 時，連預設執行程式也會被取代；有 ENTRYPOINT 時，則將新參數交給 ENTRYPOINT。ENTRYPOINT 也可透過 --entrypoint 覆寫。
+```dockerfile
+CMD ["python", "app.py"]
+```
 
-<!-- REQUIRED VISUAL：保留只有 CMD、ENTRYPOINT + CMD、執行時覆寫的行為對照；限定 Exec Form。第二列未保留 --host，故實際監聽位址依 Uvicorn 預設值。 -->
+```dockerfile
+ENTRYPOINT ["python", "app.py"]
+```
+
+那麼，我們該如何選擇這兩個指令呢？主要取決於我們希望使用者如何使用這個 Image。
+
+如果我們使用 CMD 指定預設的執行指令，使用者可以在 docker run 的 Image 名稱後面指定其他指令，直接取代整條 CMD。
+
+但如果我們使用 ENTRYPOINT 指定希望保留的執行指令，使用者在相同位置提供的內容，則會被附加到原本的指令後面，而不是取代原本的指令。
+
+假設今天我們希望建構一個較具通用性的 Image，主要用來執行不同的 Python 檔案，而不是只能執行特定的 app.py。這時候，我們就可以透過 ENTRYPOINT 指定固定使用的指令 python，再透過 CMD 指定預設參數 app.py。
+
+```dockerfile
+ENTRYPOINT ["python"]
+CMD ["app.py"]
+```
+
+當使用者沒有提供其他參數時，就會執行 python app.py。但如果今天希望執行其他 Python 檔案，或者執行 Unit Test，就可以在 docker run 時指定其他檔案名稱，或傳入 -m unittest，直接覆寫 CMD 所設定的預設參數，而不需要重新建構 Image，前提是相關檔案與依賴都已經包含在 Image 裡面。
+
+當然，如果使用者連 ENTRYPOINT 都希望覆寫，也可以透過 docker run 的 --entrypoint 參數來達成。
+
+<!-- REQUIRED VISUAL：以下為同一 Python 範例的行為對照，供展示，不另設重複的口語講解段落。假設各替代設定獨立使用，Base Image 無其他影響結果的啟動設定。 -->
+
+| Dockerfile 設定 | 執行方式 | 實際執行 |
+|---|---|---|
+| CMD ["python", "app.py"] | docker run my-app python test.py | python test.py |
+| ENTRYPOINT ["python", "app.py"] | docker run my-app test.py | python app.py test.py |
+| ENTRYPOINT ["python"] + CMD ["app.py"] | docker run my-app | python app.py |
+| 同上 | docker run my-app test.py | python test.py |
+| 同上 | docker run my-app -m unittest | python -m unittest |
+| 同上 | docker run --entrypoint python my-app --version | python --version |
+
+除了剛才的使用方式之外，ENTRYPOINT 也經常被用來執行 Container 啟動時的初始化操作。
+
+例如，我們可能需要在正式執行應用程式之前，先檢查環境變數、產生設定檔，或調整檔案權限。
+
+這時候，我們就可以透過 ENTRYPOINT 指定一個初始化腳本，再透過 CMD 指定預設要執行的指令。
+
+```dockerfile
+ENTRYPOINT ["/app/entrypoint.sh"]
+CMD ["python", "app.py"]
+```
+
+初始化腳本會先完成必要的操作，再執行 CMD 所提供的指令。這樣即使使用者覆寫了 CMD，原本的初始化流程仍然會被保留，除非使用者明確覆寫 ENTRYPOINT。
+
+<!-- 講者備註：初始化腳本須存在、可執行，並自行實作初始化及轉交指令（例如 exec "$@"）；不深入腳本實作。 -->
 
 #### 講解段落：EXPOSE
+
+假設我們的應用程式是一個 Web Server，並且會監聽 Container 內的 8000 Port，我們就可以透過 EXPOSE 8000，宣告這個 Image 所包含的應用程式預期會使用的 Port。
 
 ```dockerfile
 EXPOSE 8000
 ```
 
-EXPOSE 宣告應用程式預期使用的 Container Port，不會讓程式開始監聽，也不會自動發布 Host Port。需要 Port Mapping 時仍由 docker run 的 -p 等設定決定。
+但這裡要特別注意，EXPOSE 本身並不會讓應用程式開始監聽這個 Port，也不會自動將 Container 的 Port 對外開放。
+
+應用程式實際監聽哪個 Port，是由應用程式本身的設定決定。而如果我們希望透過 Host 的 Port 存取 Container 內的服務，則需要在執行 docker run 時，另外透過 -p 指定 Port Mapping。
+
+因此，EXPOSE 本質上是一種宣告，而不是實際的網路設定。
+
+```bash
+docker run -p 8000:8000 my-app
+```
 
 #### 講解段落：VOLUME
 
-Volume 是 Docker 管理、可掛載至 Container 目錄的獨立儲存空間。
+Volume 是由 Docker 管理的獨立儲存空間，可以掛載到 Container 內的指定目錄，讓資料獨立於 Container 的生命週期，不會因為一般的 Container 刪除操作而一併消失。
+
+假設我們的應用程式會將資料儲存在 /data 目錄，我們就可以透過 Dockerfile 中的 VOLUME 指令，宣告這個目錄的掛載需求。
 
 ```dockerfile
 VOLUME ["/data"]
 ```
 
-VOLUME 宣告掛載位置；一般 Docker 建立 Container 時，若未另外指定該位置的掛載，會建立匿名 Volume。它不指定固定 Host 路徑或 Volume 名稱。
+如果我們只在 Dockerfile 中宣告 VOLUME，而沒有額外指定掛載設定，Docker 就會在建立 Container 時，自動建立並掛載一個由 Docker 管理的匿名 Volume。
+
+但如果我們希望明確地將 Container 內的目錄對應到 Host 上的特定目錄，就需要在執行 docker run 時，透過 -v 或 --mount 指定掛載關係，這種方式稱為 Bind Mount。
+
+```bash
+docker run -v /host/data:/data my-app
+```
 
 #### 講解段落：HEALTHCHECK
 
-Container 正在執行不代表服務健康。HEALTHCHECK 設定 Docker 在 Container 執行期間定期執行檢查，例如：
+最後，我們來看 HEALTHCHECK 指令。
+
+一個 Container 處於 Running 的狀態，只代表它的主要 Process 仍然在執行，但不代表裡面的應用程式能夠正常提供服務。應用程式可能已經卡住，無法正常回應請求。
+
+因此，我們可以透過 HEALTHCHECK 指令，定義 Docker 在 Container 執行期間，要如何定期檢查應用程式的健康狀態。
+
+舉例來說，如果我們的應用程式是一個 Web Server，而且有提供 Health Check API，我們就可以透過 curl 定期呼叫這個 API，讓 Docker 根據指令的執行結果，判斷 Container 是否處於健康狀態。
+
+我們也可以設定檢查的頻率、逾時時間，以及允許連續失敗的次數。
 
 ```dockerfile
-HEALTHCHECK CMD curl -f http://localhost:8000/health || exit 1
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+    CMD curl -f http://localhost:8000/health || exit 1
 ```
 
-假設 Image 內有 curl，且服務提供 /health。Docker 依檢查結果更新健康狀態，unhealthy 本身不會自動觸發重啟。
+不過，這裡要特別注意，即使 Docker 判定 Container 處於 Unhealthy 的狀態，也不會因此自動重新啟動 Container。
 
-<!-- 講者備註：Kubernetes 需另外定義健康檢查；EXPOSE 可供 docker run -P 使用。原有技術反例保留於附錄。 -->
+<!-- 講者備註：範例假設 Image 已安裝 curl 且服務提供 /health；參數數值僅供示範。Kubernetes 需另外定義健康檢查；EXPOSE 可供 docker run -P 使用。 -->
 
 ### 2.4 Additional Instructions
 
