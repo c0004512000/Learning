@@ -18,7 +18,7 @@
 
 假設從空檔案系統開始，先加入 A、B，再加入 C，接著修改 B，最後刪除 A。每次都可以只記錄這一步的變動，不必重新儲存整份檔案系統。
 
-Docker Image 就是以這種方式組織檔案系統。每個 Layer 記錄相對於前面所有 Layer 疊加後的狀態，新增、修改或刪除了哪些內容，這些差異稱為 Diff。
+Docker Image 就是以這種方式組織檔案系統。每個 Layer 記錄相對於前面所有 Layer 疊加後的檔案系統，有哪些檔案需要新增、修改或刪除，也可以不包含任何檔案操作。
 
 注意，第四層可以刪除第一層的 A，不是只跟第三層比較。修改 B 也不是只保存變動的幾個字元，而可以保存修改後的整份檔案；刪除則記錄刪除資訊。依序疊加所有 Layer，就得到應用程式看到的完整檔案系統。
 
@@ -77,7 +77,7 @@ scratch 代表空的起點，連 Shell 都沒有，不能直接執行安裝指�
 
 ### 2.2 Preparing the Application Environment
 
-有了起點，接下來要準備應用程式。安裝套件會改變檔案系統，設定環境變數則可只改變 Image Configuration，有些指令只提供建構資訊。判斷是否產生 Filesystem Layer，要看步驟留下的檔案系統差異，而不是每一行指令都算一層。
+有了起點，接下來要準備應用程式。安裝套件會改變檔案系統，設定環境變數則可只改變 Image Configuration，有些指令只提供建構資訊。不同的 Dockerfile 指令會有不同的建構行為，有些會建立 Filesystem Layer，有些則只會修改 Image Configuration 或控制建構過程。
 
 #### 講解段落：WORKDIR
 
@@ -85,7 +85,7 @@ scratch 代表空的起點，連 Shell 都沒有，不能直接執行安裝指�
 WORKDIR /app
 ```
 
-指定後續相關操作及 Container 的預設工作目錄；目錄不存在時會建立，因此可能同時影響設定與檔案系統。
+指定後續相關操作及 Container 的預設工作目錄；目錄不存在時會建立，並新增對應的 Layer。
 
 #### 講解段落：Build Context、COPY 與 ADD
 
@@ -168,30 +168,24 @@ COPY assets.tar.gz /app/
 ADD assets.tar.gz /app/
 ```
 
-COPY 保留封存檔本身，ADD 則會自動解開支援的本地 tar 封存檔。ADD 也支援遠端 URL 或 Git Repository，但遠端 tar 預設不會像本地 tar 一樣自動解開。單純複製時優先使用 COPY。兩者留下的檔案系統差異都可保存為 Layer。
+COPY 保留封存檔本身，ADD 則會自動解開支援的本地 tar 封存檔。ADD 也支援遠端 URL 或 Git Repository，但遠端 tar 預設不會像本地 tar 一樣自動解開。單純複製時優先使用 COPY。COPY 與 ADD 都會建立對應的 Layer。
 
 #### 講解段落：RUN
+
+RUN 用來在 Build 時執行指令，常用於安裝 Dependencies、編譯程式、建立目錄或執行環境初始化等操作。
 
 ```dockerfile
 RUN pip install --no-cache-dir -r requirements.txt
 ```
 
-RUN 在 Build 時實際執行指令，保存留下的檔案系統差異，因此啟動 Container 不必重新安裝套件。RUN echo hello 只輸出文字；RUN echo hello > /hello.txt 才會留下檔案。建構歷史不等於 Filesystem Layers。
-
-回想 Layer 不可變性：
+每個 RUN 都會對應到一個 Layer，其內容取決於指令的執行結果。
 
 ```dockerfile
-RUN echo temporary > /tmp/demo.txt
-RUN rm /tmp/demo.txt
+RUN echo hello
+RUN echo hello > /hello.txt
 ```
 
-```dockerfile
-RUN echo temporary > /tmp/demo.txt && rm /tmp/demo.txt
-```
-
-兩者最後都看不到暫存檔，但第一種已在前層保存資料，第二種在同一步驟內清除，便不會留下該檔案。至於是否應合併所有 RUN，第三章會再討論。
-
-<!-- 講者備註：附錄 B 使用較大隨機檔案觀察大小差異。 -->
+第一個 RUN 會產生一個空的 Layer，第二個 RUN 所產生的 Layer 則會包含新增的 `/hello.txt`。
 
 #### 講解段落：ENV 與 ARG
 
@@ -746,12 +740,12 @@ docker image ls lesson2-frontend
 | 審查問題 | 本稿處理方式 |
 |---|---|
 | 是否重講 Lesson 01？ | 僅承接其 Image 定義、既有操作和範例；直接深入 Image 內部結構。RUN/CMD 等簡略介紹過的指令允許深入。 |
-| Image 尚未解釋 Layer 時是否已依賴該術語？ | 1.1 先建立檔案與設定的區別；1.2 以連續檔案狀態引入 Layer 與 Diff。 |
+| Image 尚未解釋 Layer 時是否已依賴該術語？ | 1.1 先建立檔案與設定的區別；1.2 以連續檔案狀態引入 Layer。 |
 | Diff 的比較基準是否具體？ | 由空檔案系統開始，明確比較前面所有 Layers 疊加後的狀態；不暗示只保存字元級差異。 |
 | 不可變性如何帶到可重用性？ | 先證明既有 Layer 不受後續變動影響，再引入不同 Image 共用相同內容的情境。 |
 | 第一章最後能否自然進入 FROM？ | Writable Layer 已移入不可變性段落，最後以重用既有 Python 環境的需求直接銜接 FROM。 |
 | FROM scratch 範例會不會提前要求理解其他指令？ | 2.1 只展示 FROM 及白話建構步驟，附錄 A 完整 Dockerfile 在 Chapter 2 主要指令介紹完畢後使用。 |
-| 如何判斷指令是否新增 Layer？ | 2.2 先以安裝套件與設定變數的具體結果導出判斷基準，再用 WORKDIR、COPY、RUN 等逐步驗證，不額外設立重複的分類章節。 |
+| 如何判斷指令是否新增 Layer？ | 2.2 逐一說明各 Dockerfile 指令是否建立 Layer，以及對 Image Configuration 的影響。 |
 | Build Context 是否突然出現？ | 先指出程式檔案位於外部建構機器、Docker 必須知道來源；利用既有 docker build 命令解釋 Context，才開始使用 COPY 來源語法。 |
 | 指令比較是否有先備知識？ | COPY→ADD，RUN→ENV→ARG，CMD→ENTRYPOINT；比較皆出現在兩個概念已經建立之後。 |
 | 設定指令分類是否誤導成階段互斥？ | 準備環境與定義 Container 行為是教學目的分組，不是聲稱設定僅在某一階段生效。 |
@@ -760,7 +754,7 @@ docker image ls lesson2-frontend
 
 ## 2. 技術反例與限制
 
-- Layer 不等於每條 Dockerfile 指令，Image History 的每列也不一定是實際的檔案系統 Layer。WORKDIR、無檔案變動的 RUN、FROM、ARG 均不可用單一口訣粗暴分類。
+- Image History 的每列不一定對應到 Filesystem Layer。一般 Docker BuildKit 建構情境中，RUN、COPY、ADD 會建立對應的 Layer，其內容可以為空。
 - 同一 Layer 的內容可重用，不代表只要軟體版本相同就一定是同一 Layer；也不代表一定存在可使用的 Build Cache。
 - 已在前層保存的檔案不會因後層刪除而消失；同一步驟內建立並清理暫存檔的效果，與跨步驟刪除不同。
 - EXPOSE 不會開啟應用程式監聽或建立 Host Port Mapping；Docker 的 -P 可採用這些宣告資訊。VOLUME 在一般 Docker Container 建立時可觸發匿名 Volume 掛載，因此不能將兩者視為完全等效的被動標記。
