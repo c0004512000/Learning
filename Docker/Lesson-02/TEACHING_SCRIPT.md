@@ -490,7 +490,15 @@ ENTRYPOINT ["dotnet", "MyApp.dll"]
 
 ### 4.3 Multi-stage Build — Frontend
 
+<!-- 本小節口語稿已定稿。 -->
+
 接著看 Vite 靜態前端。建構需要 Node.js 與 npm，但產出的 HTML、CSS、JavaScript 只需要 Web Server 提供給瀏覽器，因此執行環境可以改用 NGINX。
+
+第一個 Stage 先複製 package.json 與 package-lock.json，透過 npm ci 安裝 Dependencies，再複製原始碼並執行 npm run build。
+
+第二個 Stage 使用 NGINX Image，透過 COPY --from 將第一個 Stage 產生的 dist 目錄內容複製到 NGINX 的靜態檔案目錄，並沿用 NGINX Image 的預設啟動設定。
+
+如此一來，最終產出的 Image 就不需要包含 Node.js 或其他前端建構工具。
 
 ```dockerfile
 FROM node:22-alpine AS build
@@ -506,8 +514,6 @@ FROM nginx:alpine
 COPY --from=build /app/dist/ /usr/share/nginx/html/
 EXPOSE 80
 ```
-
-第一個 Stage 先複製 package.json 與一致的 lockfile，透過 npm ci 安裝依賴，再複製原始碼並 build。第二個 Stage 只將 dist 內容複製到 NGINX 的靜態檔案目錄，沿用其預設啟動設定，不必包含 Node.js 或前端建構工具。
 
 <!-- 講者備註：限靜態前端；SSR、特殊路由或 Runtime 設定需另行處理。 -->
 
