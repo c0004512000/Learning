@@ -70,13 +70,10 @@
 ### 3.1 What Is Build Cache?
 承接 Layer Sharing 與建構步驟，解釋重用先前建構結果以避免重複執行。明確區分 Layer Sharing（重用檔案系統層）與 Build Cache（重用建構結果），兩者並非同一機制。
 
-### 3.2 Cache Storage
-說明 Cache 由負責建構 Image 的元件管理，實際位置依建構方式與環境而異；以具體本地建構環境說明如何觀察 Cache，不深入 Builder / BuildKit 架構。
-
-### 3.3 Cache Hit & Invalidation
+### 3.2 Cache Hit & Invalidation
 說明命中與失效條件、前置建構狀態與輸入的影響；以單一 Stage 的線性建構為主要範圍，不將所有指令的快取判斷簡化為文字比對。
 
-### 3.4 Optimizing Dockerfile
+### 3.3 Optimizing Dockerfile
 以 COPY 全部程式碼再安裝依賴，對照先 COPY 依賴清單、安裝依賴再 COPY 程式碼；只修改程式碼，觀察 Cache 命中差異，推導指令排列策略。實驗尚待實測。
 銜接：建構效率改善不代表最終 Image 的內容已最佳化，進一步探討如何避免將不必要的建構工具放進執行環境。
 
