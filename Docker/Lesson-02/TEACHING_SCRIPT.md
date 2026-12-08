@@ -430,15 +430,23 @@ CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
 
 ### 4.1 Build Environment vs. Runtime Environment
 
-ASP.NET Core 專案需要 .NET SDK 還原套件、編譯及發佈，但執行一般 framework-dependent 應用程式只需要適當的 Runtime 與發佈產物。
+<!-- 本小節口語稿已定稿。 -->
 
-如果直接從 SDK Image 建構並交付，SDK 也會被保留；依照 Layer 不可變性，後面刪除 SDK 檔案也不能移除原本的 Layer。
+建構應用程式所需要的環境，不一定等於執行應用程式所需要的環境。
+
+以 C# 為例，我們需要 .NET SDK 來還原套件、編譯及發佈應用程式，但執行一般的 ASP.NET Core 應用程式時，只需要對應的 Runtime 與發佈產物。
+
+如果我們直接使用 SDK Image 作為 Base Image，最終產出的 Image 就會包含許多執行階段不需要的工具，增加不必要的 Image Size。
+
+即便我們在後續的建構步驟中移除 SDK，也只是讓我們在最終的 Filesystem 中看不到 SDK 本身。但根據第一章介紹的 Layer Immutability，SDK 的資料實際上仍然儲存在先前的 Layers 裡，因此這樣的改動並不會讓 Image Size 變小。
+
+那麼，我們有沒有辦法將建構環境與執行環境分開，讓最終產出的 Image 不包含這些不必要的 Layers 呢？
+
+### 4.2 Multi-stage Build — C# / ASP.NET Core
 
 Dockerfile 每個 FROM 開始一個 Stage，可以選擇不同 Base Image 並命名。透過 COPY --from 從指定 Stage 的檔案系統取得產物，而非本地 Context。這就是 Multi-stage Build：在建構環境完成工作，再將必要產物交給獨立的執行環境。
 
 <!-- REQUIRED VISUAL：Build Stage 包含 SDK、原始碼、依賴、publish output；Runtime Stage 使用獨立 Base Image，箭頭只傳遞產物。 -->
-
-### 4.2 Multi-stage Build — C# / ASP.NET Core
 
 我們先看一份 ASP.NET Core 的 Dockerfile。
 
