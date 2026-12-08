@@ -61,8 +61,7 @@
 介紹 CMD、ENTRYPOINT、EXPOSE、VOLUME、HEALTHCHECK。
 重點為 CMD 與 ENTRYPOINT 的用途、搭配與覆寫。EXPOSE、VOLUME、HEALTHCHECK 按一般指令介紹深度簡短說明即可，不額外強調 Port Mapping 或 Volume 機制；保持技術正確，不將 EXPOSE 說成發布 Port，也不將 VOLUME 說成完全無作用的宣告。
 
-### 2.4 Additional Instructions
-快速補充 LABEL、SHELL、ONBUILD、STOPSIGNAL、已棄用的 MAINTAINER，以及 Shell Form / Exec Form 的基本語法差異，不深入 Signal、Shell 或其他延伸機制。此分類是教學優先順序，而非使用頻率統計。
+**正式教材補充資料（非口語教學）**：LABEL、SHELL、ONBUILD、STOPSIGNAL、已棄用的 MAINTAINER，移至正式教材附錄供自行查閱。Shell Form / Exec Form 已於 2.3 簡介。
 
 銜接：既然 Image 可由一系列建構步驟形成，若只修改程式碼，前面未改變的建構步驟是否需要重新執行？
 
